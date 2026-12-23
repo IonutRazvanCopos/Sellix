@@ -13,9 +13,9 @@ router.get('/:id', async (req, res) => {
         username: true,
         city: true,
         county: true,
-        role: true,
         avatar: true,
         listings: {
+          where: { approved: true, visible: true },
           select: { id: true, title: true, description: true, price: true, currency: true, createdAt: true, images: { select: { url: true } } },
           orderBy: { createdAt: 'desc' }
         }

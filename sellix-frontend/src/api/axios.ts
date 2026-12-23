@@ -1,8 +1,10 @@
 import axios from 'axios';
 import { toast } from 'react-toastify';
 
+export const API_ORIGIN = (import.meta.env.VITE_API_ORIGIN || 'http://localhost:3000').replace(/\/$/, '');
+
 const instance = axios.create({
-  baseURL: 'http://localhost:3000/api',
+  baseURL: `${API_ORIGIN}/api`,
 });
 
 instance.interceptors.request.use((config) => {

@@ -5,7 +5,7 @@ import { AuthRequest } from '../middlewares/authMiddleware';
 export async function getPendingListings(req: Request, res: Response) {
   const listings = await prisma.listing.findMany({
     where: { approved: false, visible: true },
-    include: { user: true, category: true, subcategory: true, images: true }
+    include: { user: { select: { id: true, username: true, avatar: true } }, category: true, subcategory: true, images: true }
   });
   res.json(listings);
 }
@@ -32,7 +32,7 @@ export async function getHiddenListings(req: Request, res: Response) {
   const listings = await prisma.listing.findMany({
     where: { visible: false },
     include: {
-      user: true,
+      user: { select: { id: true, username: true, avatar: true } },
       category: true,
       subcategory: true,
       images: true,
@@ -159,6 +159,6 @@ export async function sendMessageToUser(req: AuthRequest, res: Response) {
     res.status(201).json({ message: "Message sent", data: message });
   } catch (err) {
     console.error("Error sending admin message:", err);
-    res.status(500).json({ message: "Failed to send message", error: err });
+    res.status(500).json({ message: "Failed to send message" });
   }
 }

@@ -1,3 +1,4 @@
+import { API_ORIGIN } from '../../api/axios';
 import { useState, useEffect } from 'react';
 import axios from '../../api/axios';
 import { useTranslation } from 'react-i18next';
@@ -137,7 +138,7 @@ function Profile() {
           </label>
           ) : avatarUrl ? (
           <img
-            src={`http://localhost:3000${avatarUrl}`}
+            src={`${API_ORIGIN}${avatarUrl}`}
             alt="Avatar"
             className="object-cover w-full h-full"
           />

@@ -28,7 +28,7 @@ function AdminDashboard() {
       </section>
 
       <section className="grid md:grid-cols-2 gap-6">
-        <AddCategory token={''} />
+        <AddCategory />
         <AddSubcategory />
       </section>
     </div>

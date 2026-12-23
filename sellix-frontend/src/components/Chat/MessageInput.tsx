@@ -10,7 +10,7 @@ function MessageInput({ onSend }: MessageInputProps) {
 
   const handleSubmit = async () => {
     const trimmed = message.trim();
-    if (!trimmed) return;
+    if (!trimmed || isSending) return;
 
     try {
       setIsSending(true);
@@ -34,6 +34,7 @@ function MessageInput({ onSend }: MessageInputProps) {
     <div className="flex gap-2 px-4 py-3 border-t border-blue-200 bg-gradient-to-r from-[#4e9fff]/10 to-[#ff4ecd]/10 rounded-b-3xl">
       <input
         type="text"
+        maxLength={4000}
         placeholder="Scrie un mesaj..."
         className="flex-1 border border-[#4e9fff]/30 rounded-xl px-4 py-2 focus:outline-none focus:ring-2 focus:ring-[#4e9fff] transition bg-white/90 shadow-inner text-[#4e9fff] placeholder:text-[#4e9fff]/60 font-medium"
         value={message}

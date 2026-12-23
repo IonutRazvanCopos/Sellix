@@ -1,3 +1,4 @@
+import { API_ORIGIN } from '../../api/axios';
 import { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import axios from '../../api/axios';
@@ -7,7 +8,7 @@ import { FaUserCircle } from "react-icons/fa";
 import { MdEdit } from "react-icons/md";
 import { FiArrowLeft } from "react-icons/fi";
 import clsx from "clsx";
-import ChatWindow from '../../components/chat/ChatWindow';
+import ChatWindow from '../../components/Chat/ChatWindow';
 
 interface Listing {
   category: any;
@@ -28,6 +29,7 @@ function ListingDetails() {
   const userId = auth.currentUser?.id;
   const { t } = useTranslation();
 
+  const [loadError, setLoadError] = useState(false);
   const [listing, setListing] = useState<Listing | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [modalIndex, setModalIndex] = useState(0);
@@ -35,17 +37,20 @@ function ListingDetails() {
 
   useEffect(() => {
     const fetchListing = async () => {
+      setLoadError(false);
       try {
         const res = await axios.get(`/listings/${id}`);
         setListing(res.data);
       } catch (err) {
         console.error('Error loading listing:', err);
+        setLoadError(true);
       }
     };
 
     fetchListing();
   }, [id]);
 
+  if (loadError) return <div className="p-12 text-center">Anunțul nu este disponibil.</div>;
   if (!listing) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh]">
@@ -75,7 +80,7 @@ function ListingDetails() {
         onClick={e => e.stopPropagation()}
         >
         <img
-          src={`http://localhost:3000${listing.images[modalIndex].url}`}
+          src={`${API_ORIGIN}${listing.images[modalIndex].url}`}
           alt="Preview"
           className="max-w-[90vw] max-h-[80vh] rounded-xl shadow-2xl"
         />
@@ -113,7 +118,7 @@ function ListingDetails() {
         {listing.images && listing.images.length > 0 ? (
         <div className="relative rounded-xl overflow-hidden shadow-lg border border-gray-100">
           <img
-          src={`http://localhost:3000${listing.images[modalIndex].url}`}
+          src={`${API_ORIGIN}${listing.images[modalIndex].url}`}
           alt="Listing"
           className="object-cover w-full h-72 md:h-96 transition-transform duration-300 hover:scale-105 cursor-pointer"
           onClick={() => setModalOpen(true)}
@@ -153,7 +158,7 @@ function ListingDetails() {
           {listing.images.slice(0, 5).map((img, idx) => (
           <img
             key={idx}
-            src={`http://localhost:3000${img.url}`}
+            src={`${API_ORIGIN}${img.url}`}
             alt="Thumbnail"
             className={clsx(
             "object-cover w-20 h-20 rounded-lg border border-gray-200 hover:scale-105 transition cursor-pointer",
@@ -176,7 +181,7 @@ function ListingDetails() {
             <Link to={`/user/${listing.user.id}`}>
             {listing.user.avatar ? (
               <img
-              src={`http://localhost:3000${listing.user.avatar}`}
+              src={`${API_ORIGIN}${listing.user.avatar}`}
               alt={listing.user.username}
               className="w-8 h-8 rounded-full object-cover border border-blue-200 cursor-pointer"
               />

@@ -1,3 +1,4 @@
+import { API_ORIGIN } from '../../api/axios';
 import { Listing } from '../../types';
 
 export default function ListingModal({
@@ -43,10 +44,10 @@ export default function ListingModal({
           {listing.images?.map((img, i) => (
             <img
               key={i}
-              src={`http://localhost:3000${img.url}`}
+              src={`${API_ORIGIN}${img.url}`}
               alt=""
               className="w-36 h-36 object-cover rounded cursor-pointer hover:scale-105 transition"
-              onClick={() => window.open(`http://localhost:3000${img.url}`, '_blank')}
+              onClick={() => window.open(`${API_ORIGIN}${img.url}`, '_blank')}
               title="Click to open"
             />
           ))}

@@ -1,3 +1,7 @@
 node_modules
 # Keep environment variables out of version control
 .env
+
+# Generated output and user media
+dist/
+public/uploads/

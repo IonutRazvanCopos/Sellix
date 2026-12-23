@@ -1,3 +1,4 @@
+import { API_ORIGIN } from '../../api/axios';
 import { Listing } from '../../types';
 
 type ListingType = 'pending' | 'hidden';
@@ -22,7 +23,7 @@ export default function ListingItem({
       <div className="flex gap-4 items-center">
         {listing.images?.[0] && (
           <img
-            src={`http://localhost:3000${listing.images[0].url}`}
+            src={`${API_ORIGIN}${listing.images[0].url}`}
             alt=""
             className="w-20 h-20 object-cover rounded"
           />
@@ -65,7 +66,7 @@ export default function ListingItem({
         )}
 
         <button
-          onClick={() => onView ? onView(listing) : window.open(`http://localhost:3000${listing.images?.[0]?.url ?? ''}`, '_blank')}
+          onClick={() => onView ? onView(listing) : window.open(`${API_ORIGIN}${listing.images?.[0]?.url ?? ''}`, '_blank')}
           className="bg-gray-300 px-4 py-1 rounded hover:bg-gray-400"
         >
           👁️ View

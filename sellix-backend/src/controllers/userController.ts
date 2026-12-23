@@ -9,16 +9,19 @@ import {
   updateProfile as updateUserProfile,
   getUserListings
 } from '../helpers/authHelpers';
-import prisma from '../config/prisma';
+import { imageExtension, saveImage } from '../helpers/imageUploads';
 
 export async function register(req: Request, res: Response) {
   try {
     const { email, password } = req.body;
 
-    if (!email || !password) {
+    if (typeof email !== 'string' || typeof password !== 'string' || !email || !password) {
       return res.status(400).json({ message: 'Email and password are required.' });
     }
 
+    if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 8 || Buffer.byteLength(password) > 72) {
+      return res.status(400).json({ message: 'Enter a valid email and a password of at least 8 characters (max 72 bytes).' });
+    }
     const existingUser = await findUserByEmail(email);
     if (existingUser) {
       return res.status(409).json({ message: 'Email already used.' });
@@ -38,18 +41,17 @@ export async function register(req: Request, res: Response) {
 
 export async function login(req: Request, res: Response) {
   const { email, password } = req.body;
-  const user = await prisma.user.findUnique({ where: { email } });
 
-  if (!email || !password) {
+  if (typeof email !== 'string' || typeof password !== 'string' || !email || !password) {
     return res.status(400).json({ message: 'Email and password are required.' });
   }
 
   try {
     const user = await findUserByEmail(email);
-    if (!user) return res.status(404).json({ message: 'User does not exist.' });
+    if (!user) return res.status(401).json({ message: 'Invalid email or password.' });
 
     const isPasswordValid = await comparePasswords(password, user.password);
-    if (!isPasswordValid) return res.status(401).json({ message: 'Incorrect password.' });
+    if (!isPasswordValid) return res.status(401).json({ message: 'Invalid email or password.' });
 
     const token = generateToken(
       user.id,
@@ -82,12 +84,12 @@ export async function updateProfile(req: AuthRequest, res: Response) {
     const { username, phone, city, county } = req.body;
     let avatarPath: string | undefined;
 
-    if (req.files && (req.files as any).avatar) {
-      const avatar = (req.files as any).avatar;
-      const fileName = `${Date.now()}_${avatar.name}`;
-      const uploadPath = `public/uploads/${fileName}`;
-      await avatar.mv(uploadPath);
-      avatarPath = `/uploads/${fileName}`;
+    const avatar = req.files?.avatar;
+    if (avatar) {
+      if (Array.isArray(avatar) || !imageExtension(avatar)) {
+        return res.status(400).json({ message: 'Avatar must be a JPEG, PNG or WebP image up to 5 MB.' });
+      }
+      avatarPath = await saveImage(avatar);
     }
 
     const updatedUser = await updateUserProfile(req.user!.userId, {

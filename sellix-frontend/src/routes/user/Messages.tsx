@@ -1,6 +1,9 @@
+import { API_ORIGIN } from '../../api/axios';
 import { useEffect, useState } from "react";
 import { useAuth } from "../../context/AuthContext";
-import ChatWindow from "../../components/chat/ChatWindow";
+import ChatWindow from "../../components/Chat/ChatWindow";
+import type { Message } from "../../components/Chat/ChatWindow";
+import api from "../../api/axios";
 
 interface Conversation {
   id: number;
@@ -12,11 +15,7 @@ interface Conversation {
   participants: {
     avatar?: string | undefined; id: number; username: string | null; image?: string | null 
 }[];
-  messages: {
-    senderId: number;
-    content: string;
-    timestamp: string;
-  }[];
+  messages: Message[];
 }
 
 function Messages() {
@@ -29,8 +28,7 @@ function Messages() {
 
     const fetchConversations = async () => {
       try {
-        const res = await fetch(`http://localhost:3000/api/messages/${currentUser.id}`);
-        const data = await res.json();
+        const { data } = await api.get<Conversation[]>(`/messages/${currentUser?.id}`);
 
         const sorted = data.sort((a: Conversation, b: Conversation) => {
           const lastMessageA = a.messages[a.messages.length - 1]?.timestamp || '';
@@ -72,7 +70,7 @@ function Messages() {
           ) : (
             <ul className="space-y-3 overflow-y-auto max-h-[65vh] pr-2">
               {conversations.map((conv) => {
-                const otherUser = conv.participants.find((p) => p.id !== currentUser.id);
+                const otherUser = conv.participants.find((p) => p.id !== currentUser?.id);
                 return (
                   <li
                     key={conv.id}
@@ -84,7 +82,7 @@ function Messages() {
                   >
                     {otherUser?.avatar ? (
                       <img
-                        src={`http://localhost:3000${otherUser.avatar}`}
+                        src={`${API_ORIGIN}${otherUser.avatar}`}
                         alt={otherUser.username || "U"}
                         className="w-11 h-11 rounded-full object-cover shadow-md"
                       />
@@ -103,7 +101,7 @@ function Messages() {
                     </div>
                     {conv.listing?.images && conv.listing.images.length > 0 && conv.listing.images[0]?.url && (
                       <img
-                      src={`http://localhost:3000${conv.listing.images[0].url}`}
+                      src={`${API_ORIGIN}${conv.listing.images[0].url}`}
                       alt="Anunț"
                       className="w-12 h-12 rounded-lg object-cover shadow-sm border auto ml-auto"
                       />
@@ -121,12 +119,12 @@ function Messages() {
               <div className="flex items-center justify-between border-b px-6 py-4 bg-gradient-to-r from-blue-50 to-purple-50 rounded-t-2xl">
                 <h2 className="text-lg font-bold text-blue-800">
                   {(() => {
-                    const otherUser = activeConversation.participants.find((p) => p.id !== currentUser.id);
+                    const otherUser = activeConversation.participants.find((p) => p.id !== currentUser?.id);
                     return (
                         <span className="flex items-center gap-2">
                         {otherUser?.avatar ? (
                           <img
-                          src={`http://localhost:3000${otherUser.avatar}`}
+                          src={`${API_ORIGIN}${otherUser.avatar}`}
                           alt={otherUser.username || "U"}
                           className="w-10 h-10 rounded-full object-cover shadow border border-black/60"
                           />
@@ -151,7 +149,7 @@ function Messages() {
               <div className="flex-1 overflow-y-auto">
                 <ChatWindow
                   key={`${activeConversation.id}-${activeConversation.listing.id}`}
-                  sellerId={activeConversation.participants.find((p) => p.id !== currentUser.id)?.id || 0}
+                  sellerId={activeConversation.participants.find((p) => p.id !== currentUser?.id)?.id || 0}
                   listingId={activeConversation.listing.id}
                   onClose={() => setActiveConversation(null)}
                   initialMessages={activeConversation.messages}

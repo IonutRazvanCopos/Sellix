@@ -1,10 +1,12 @@
 {
   "name": "sellix-backend",
   "version": "1.0.0",
-  "main": "dist/index.js",
+  "main": "dist/src/index.js",
   "scripts": {
     "dev": "nodemon --watch src --ext ts --exec ts-node src/index.ts",
-    "build": "tsc"
+    "build": "tsc",
+    "start": "node dist/src/index.js",
+    "test": "npm run build && node --test tests/security.test.cjs"
   },
   "prisma": {
     "seed": "ts-node ./prisma/seed.ts"

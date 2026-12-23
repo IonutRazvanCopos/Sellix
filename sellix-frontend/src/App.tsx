@@ -73,8 +73,7 @@ function App() {
             }
           />
           <Route path="/listing/:id" element={<ListingDetails />} />
-          <Route path="/user/:id" element={<UserProfile />} />
-          <Route path="/messages" element={<Messages />} />
+          <Route path="/messages" element={isLoggedIn ? <Messages /> : <Navigate to="/login" />} />
           <Route path="/admin-dashboard" element={<AdminDashboard />} />
         </Routes>
       </main>
