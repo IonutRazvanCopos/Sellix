@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { io } from "socket.io-client";
 import { useAuth } from "../../context/AuthContext";
+import api, { API_ORIGIN } from "../../api/axios";
 import MessageInput from "./MessageInput";
 import MessageBubble from "./MessageBubble";
 
-const socket = io("http://localhost:3000");
-
-interface Message {
+export interface Message {
+  id: number;
   senderId: number;
+  receiverId: number;
+  listingId: number;
   content: string;
   timestamp: string;
 }
@@ -19,65 +21,75 @@ interface ChatWindowProps {
   initialMessages: Message[];
 }
 
-function ChatWindow({ sellerId, listingId, initialMessages }: ChatWindowProps) {
-  const { currentUser } = useAuth();
-  const [messages, setMessages] = useState<Message[]>(initialMessages);
-  const endRef = useRef<HTMLDivElement>(null);
+const merge = (previous: Message[], incoming: Message[]) =>
+  [...new Map([...previous, ...incoming].map(message => [message.id, message])).values()]
+    .sort((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp) || a.id - b.id);
 
-  const roomId = [currentUser.id, sellerId].sort((a, b) => a - b).join("_");
+function ChatWindow({ sellerId, listingId, initialMessages }: ChatWindowProps) {
+  const { currentUser, token } = useAuth();
+  const userId = currentUser?.id;
+  const [messages, setMessages] = useState<Message[]>(initialMessages);
+  const [error, setError] = useState("");
+  const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
   useEffect(() => {
-    socket.emit("joinRoom", roomId);
-
-    const handleReceive = (msg: Message) => {
-      setMessages((prev) => [...prev, msg]);
+    if (!userId || !token || !listingId || !sellerId) return;
+    let active = true;
+    const matches = (m: Message) =>
+      m.listingId === listingId &&
+      ((m.senderId === userId && m.receiverId === sellerId) ||
+       (m.senderId === sellerId && m.receiverId === userId));
+    const refresh = async () => {
+      try {
+        const { data } = await api.get<{ messages: Message[] }[]>(`/messages/${userId}`, { params: { listingId } });
+        if (active) setMessages(previous => merge(previous, data.flatMap(c => c.messages).filter(matches)));
+      } catch {
+        if (active) setError("Nu am putut încărca mesajele. Încearcă din nou.");
+      }
     };
-
-    socket.on("receiveMessage", handleReceive);
-
-    return () => {
-      socket.off("receiveMessage", handleReceive);
-    };
-  }, [roomId]);
+    const socket = io(API_ORIGIN, { auth: { token }, autoConnect: false });
+    socket.on("receiveMessage", (message: Message) => {
+      if (active && matches(message)) setMessages(previous => merge(previous, [message]));
+    });
+    socket.on("connect", () => { setError(""); void refresh(); });
+    socket.on("connect_error", () => setError("Conexiunea în timp real este indisponibilă."));
+    socket.connect();
+    void refresh();
+    // Refresh also covers missed events and admin notifications.
+    const interval = window.setInterval(refresh, 15000);
+    return () => { active = false; socket.disconnect(); window.clearInterval(interval); };
+  }, [userId, token, listingId, sellerId]);
 
   const handleSend = async (content: string) => {
-
-    socket.emit("chatMessage", {
-      roomId,
-      senderId: currentUser.id,
-      receiverId: sellerId,
-      content,
-      listingId,
-    });
+    try {
+      const { data } = await api.post<Message>("/messages/send", { receiverId: sellerId, listingId, content });
+      setMessages(previous => merge(previous, [data]));
+      setError("");
+    } catch (err) {
+      setError("Mesajul nu a fost trimis. Încearcă din nou.");
+      throw err;
+    }
   };
 
+  if (!userId) return <p className="p-4">Autentifică-te pentru a trimite mesaje.</p>;
   return (
     <div className="flex flex-col h-full">
       <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-blue-50 rounded-xl">
         {messages.length === 0 ? (
           <div className="text-center text-gray-400 italic mt-8">Nu ai mesaje încă.</div>
-        ) : (
-          messages.map((msg, i) => (
-            <MessageBubble
-              key={i}
-              content={msg.content}
-              senderId={msg.senderId}
-              timestamp={msg.timestamp}
-              isMe={msg.senderId === currentUser.id}
-              senderLabel={msg.senderId === currentUser.id ? "Tu" : `User${msg.senderId}`}
-            />
-          ))
-        )}
+        ) : messages.map(msg => (
+          <MessageBubble key={msg.id} content={msg.content} senderId={msg.senderId}
+            timestamp={msg.timestamp} isMe={msg.senderId === userId}
+            senderLabel={msg.senderId === userId ? "Tu" : "Interlocutor"} />
+        ))}
         <div ref={endRef} />
       </div>
-
-      <div className="mt-2 border-t border-blue-100 pt-2">
-        <MessageInput onSend={handleSend} />
-      </div>
+      {error && <p role="alert" className="px-4 py-2 text-sm text-red-700">{error}</p>}
+      <MessageInput onSend={handleSend} />
     </div>
   );
 }

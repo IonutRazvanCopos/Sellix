@@ -1,3 +1,4 @@
+import { API_ORIGIN } from '../../api/axios';
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import axios from '../../api/axios';
@@ -46,12 +47,7 @@ function UserProfile() {
     <div className="max-w-4xl mx-auto px-4 py-10">
       <div className="flex items-center gap-8 mb-10 bg-white rounded-2xl shadow-lg p-8">
         <div className="relative">
-          <img
-        src={user.avatar ? `http://localhost:3000${user.avatar}` : 'https://ui-avatars.com/api/?name=' + encodeURIComponent(user.username) + '&background=0D8ABC&color=fff&size=128'}
-        alt="User avatar"
-        className="w-28 h-28 rounded-full object-cover border-4 border-blue-500 shadow-xl"
-          />
-          <span className="absolute bottom-2 right-2 w-4 h-4 bg-green-400 border-2 border-white rounded-full"></span>
+          {user.avatar ? <img src={`${API_ORIGIN}${user.avatar}`} alt="Avatar" className="w-28 h-28 rounded-full object-cover border-4 border-blue-500" /> : <div className="w-28 h-28 rounded-full bg-blue-100 text-blue-800 grid place-items-center text-4xl font-semibold">{user.username?.[0]?.toUpperCase() || 'U'}</div>}
         </div>
         <div>
           <h1 className="text-4xl font-extrabold text-gray-900 mb-2">{user.username}</h1>
@@ -83,7 +79,7 @@ function UserProfile() {
         >
           {listing.images?.[0] ? (
           <img
-            src={`http://localhost:3000${listing.images[0].url}`}
+            src={`${API_ORIGIN}${listing.images[0].url}`}
             className="w-full h-40 object-cover"
             alt={listing.title}
           />

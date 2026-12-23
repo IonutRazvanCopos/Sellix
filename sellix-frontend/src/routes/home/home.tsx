@@ -1,3 +1,4 @@
+import { API_ORIGIN } from '../../api/axios';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import axios from '../../api/axios';
@@ -248,7 +249,7 @@ function Home() {
               <div className="relative">
                 {listing.images?.length ? (
                   <img
-                    src={`http://localhost:3000${listing.images[0].url}`}
+                    src={`${API_ORIGIN}${listing.images[0].url}`}
                     alt={listing.title}
                     className="w-full h-40 sm:h-48 md:h-56 object-cover"
                   />
@@ -265,7 +266,7 @@ function Home() {
                 <div className="flex items-center gap-1 mt-auto text-xs sm:text-sm text-gray-500">
                     {listing.user.avatar ? (
                       <img
-                        src={`http://localhost:3000${listing.user.avatar}`}
+                        src={`${API_ORIGIN}${listing.user.avatar}`}
                         alt={listing.user.username}
                         className="w-5 h-5 rounded-full object-cover"
                       />

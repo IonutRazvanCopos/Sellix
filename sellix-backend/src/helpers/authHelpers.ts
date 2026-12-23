@@ -47,6 +47,7 @@ export async function updateProfile(userId: number, data: any) {
   return await prisma.user.update({
     where: { id: userId },
     data,
+    select: { id: true, username: true, phone: true, city: true, county: true, avatar: true },
   });
 }
 

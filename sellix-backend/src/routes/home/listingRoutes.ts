@@ -1,6 +1,7 @@
 import express from 'express';
 import { PrismaClient } from '@prisma/client';
-import { AuthRequest, verifyToken } from '../../middlewares/authMiddleware';
+import { AuthRequest, optionalToken, verifyToken } from '../../middlewares/authMiddleware';
+import { imageExtension, saveImage } from '../../helpers/imageUploads';
 import { createListing, getMyListings } from '../../controllers/listingController';
 
 const router = express.Router();
@@ -58,6 +59,10 @@ router.get('/profile', verifyToken, async (req: AuthRequest, res) => {
 router.post('/', verifyToken, async (req: AuthRequest, res) => {
   const { title, description, price, currency, type, categoryId, subcategoryId } = req.body;
   const files = req.files?.images;
+  const imagesArray = files ? (Array.isArray(files) ? files : [files]) : [];
+  if (imagesArray.length > 10 || imagesArray.some(img => !imageExtension(img))) {
+    return res.status(400).json({ message: 'Maximum 10 JPEG, PNG or WebP images, up to 5 MB each.' });
+  }
 
   if (!title || !description || !price || !currency || !type || !categoryId) {
     return res.status(400).json({ message: 'All fields are required.' });
@@ -78,16 +83,12 @@ router.post('/', verifyToken, async (req: AuthRequest, res) => {
     });
 
     if (files) {
-      const imagesArray = Array.isArray(files) ? files : [files];
-
       for (const img of imagesArray) {
-        const filename = `${Date.now()}_${img.name}`;
-        const path = `public/uploads/${filename}`;
-        await img.mv(path);
+        const url = await saveImage(img);
 
         await prisma.image.create({
           data: {
-            url: `/uploads/${filename}`,
+            url,
             listingId: newListing.id,
           },
         });
@@ -101,7 +102,9 @@ router.post('/', verifyToken, async (req: AuthRequest, res) => {
   }
 });
 
-router.get('/:id', async (req, res) => {
+router.get('/me', verifyToken, getMyListings);
+
+router.get('/:id', optionalToken, async (req: AuthRequest, res) => {
   const { id } = req.params;
   try {
     const listing = await prisma.listing.findUnique({
@@ -114,7 +117,7 @@ router.get('/:id', async (req, res) => {
       },
     });
 
-    if (!listing) return res.status(404).json({ message: 'Listing not found' });
+    if (!listing || ((!listing.approved || !listing.visible) && req.user?.userId !== listing.userId && req.user?.role !== 'ADMIN')) return res.status(404).json({ message: 'Listing not found' });
     res.json(listing);
   } catch (error) {
     res.status(500).json({ message: 'Something went wrong' });
@@ -143,6 +146,7 @@ router.put('/:id', verifyToken, async (req: AuthRequest, res) => {
         type,
         categoryId: Number(categoryId),
         subcategoryId: subcategoryId ? Number(subcategoryId) : null,
+        approved: false,
       },
     });
 
@@ -154,6 +158,4 @@ router.put('/:id', verifyToken, async (req: AuthRequest, res) => {
 });
 
 router.post('/create', verifyToken, createListing);
-router.get('/me', verifyToken, getMyListings);
-
 export default router;
